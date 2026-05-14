@@ -68,8 +68,8 @@ void sparse_multiply_v2(
       }
     }
     row_ptrs[row + 1] =  nnz;
-    *out_nnz = nnz;
   }
+  *out_nnz = nnz;
   
   int start = 0;
   for (row = 0; row < rows; row++) {
@@ -114,8 +114,8 @@ void sparse_multiply_v3(
       if (fabs(val) > EPSILON) { values[nnz] = val; col_indices[nnz++] = col;}
     }
     row_ptrs[row + 1] =  nnz;
-    *out_nnz = nnz;
   }
+  *out_nnz = nnz;
   
   int start = 0;
   for (row = 0; row < rows; row++) {
@@ -159,8 +159,8 @@ void sparse_multiply_v4(
       if (fabs(val) > EPSILON) { values[nnz] = val; col_indices[nnz++] = col;}
     }
     row_ptrs[row + 1] =  nnz;
-    *out_nnz = nnz;
   }
+  *out_nnz = nnz;
 
   double row_sum = 0;
   for (row = 0; row < rows; row++) {
@@ -177,7 +177,6 @@ void sparse_multiply_v5(
     int* out_nnz, double* values, int* col_indices, int* row_ptrs,
     double* y
 ) {
-  const double EPSILON = 1e-7;
   int nnz = 0;
   row_ptrs[0] = 0;
   int row, col;
@@ -199,8 +198,8 @@ void sparse_multiply_v5(
       if (is_significant(val)) { values[nnz] = val; col_indices[nnz++] = col;}
     }
     row_ptrs[row + 1] =  nnz;
-    *out_nnz = nnz;
   }
+  *out_nnz = nnz;
 
   double row_sum = 0;
   for (row = 0; row < rows; row++) {
@@ -217,7 +216,6 @@ void sparse_multiply_v6(
     int* out_nnz, double* values, int* col_indices, int* row_ptrs,
     double* y
 ) {
-  const double EPSILON = 1e-7;
   int nnz = 0;
   row_ptrs[0] = 0;
   int row, col;
@@ -257,8 +255,8 @@ void sparse_multiply_v6(
       if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col;}
     }
     row_ptrs[row + 1] =  nnz;
-    *out_nnz = nnz;
   }
+  *out_nnz = nnz;
 
   double row_sum = 0;
   for (row = 0; row < rows; row++) {
@@ -267,6 +265,180 @@ void sparse_multiply_v6(
       row_sum += values[col] * x[col_indices[col]];
     }
     y[row] = row_sum;
+  }
+}
+
+void sparse_multiply_v7(
+    int rows, int cols, const double* A, const double* x,
+    int* out_nnz, double* values, int* col_indices, int* row_ptrs,
+    double* y
+) {
+  int nnz = 0;
+  row_ptrs[0] = 0;
+  int row, col;
+  for (row = 0; row < rows; row++) {
+    col = 0;
+    const double* A_row = &A[row * cols];
+    for (; col + 15 < cols; col += 16) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 0x1];
+      double val2 = A_row[col + 0x2];
+      double val3 = A_row[col + 0x3];
+      double val4 = A_row[col + 0x4];
+      double val5 = A_row[col + 0x5];
+      double val6 = A_row[col + 0x6];
+      double val7 = A_row[col + 0x7];
+      double val8 = A_row[col + 0x8];
+      double val9 = A_row[col + 0x9];
+      double valA = A_row[col + 0xA];
+      double valB = A_row[col + 0xB];
+      double valC = A_row[col + 0xC];
+      double valD = A_row[col + 0xD];
+      double valE = A_row[col + 0xE];
+      double valF = A_row[col + 0xF];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 0x1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 0x2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 0x3; }
+      if (is_significant(val4)) { values[nnz] = val4; col_indices[nnz++] = col + 0x4; }
+      if (is_significant(val5)) { values[nnz] = val5; col_indices[nnz++] = col + 0x5; }
+      if (is_significant(val6)) { values[nnz] = val6; col_indices[nnz++] = col + 0x6; }
+      if (is_significant(val7)) { values[nnz] = val7; col_indices[nnz++] = col + 0x7; }
+      if (is_significant(val8)) { values[nnz] = val8; col_indices[nnz++] = col + 0x8; }
+      if (is_significant(val9)) { values[nnz] = val9; col_indices[nnz++] = col + 0x9; }
+      if (is_significant(valA)) { values[nnz] = valA; col_indices[nnz++] = col + 0xA; }
+      if (is_significant(valB)) { values[nnz] = valB; col_indices[nnz++] = col + 0xB; }
+      if (is_significant(valC)) { values[nnz] = valC; col_indices[nnz++] = col + 0xC; }
+      if (is_significant(valD)) { values[nnz] = valD; col_indices[nnz++] = col + 0xD; }
+      if (is_significant(valE)) { values[nnz] = valE; col_indices[nnz++] = col + 0xE; }
+      if (is_significant(valF)) { values[nnz] = valF; col_indices[nnz++] = col + 0xF; }
+    }
+    for (; col + 7 < cols; col += 8) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      double val4 = A_row[col + 4];
+      double val5 = A_row[col + 5];
+      double val6 = A_row[col + 6];
+      double val7 = A_row[col + 7];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+      if (is_significant(val4)) { values[nnz] = val4; col_indices[nnz++] = col + 4; }
+      if (is_significant(val5)) { values[nnz] = val5; col_indices[nnz++] = col + 5; }
+      if (is_significant(val6)) { values[nnz] = val6; col_indices[nnz++] = col + 6; }
+      if (is_significant(val7)) { values[nnz] = val7; col_indices[nnz++] = col + 7; }
+    }
+    for (; col + 3 < cols; col += 4) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+    }
+    for (; col < cols; col++) {
+      double val0 = A_row[col];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col;}
+    }
+    row_ptrs[row + 1] =  nnz;
+  }
+  *out_nnz = nnz;
+
+  double row_sum = 0;
+  for (row = 0; row < rows; row++) {
+    row_sum = 0;
+    for (col = row_ptrs[row]; col < row_ptrs[row + 1]; col++) {
+      row_sum += values[col] * x[col_indices[col]];
+    }
+    y[row] = row_sum;
+  }
+}
+  
+void sparse_multiply_v8(
+    int rows, int cols, const double* A, const double* x,
+    int* out_nnz, double* values, int* col_indices, int* row_ptrs,
+    double* y
+) {
+  int nnz = 0;
+  row_ptrs[0] = 0;
+  int row, col;
+  for (row = 0; row < rows; row++) {
+    col = 0;
+    const double* A_row = &A[row * cols];
+    for (; col + 7 < cols; col += 8) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      double val4 = A_row[col + 4];
+      double val5 = A_row[col + 5];
+      double val6 = A_row[col + 6];
+      double val7 = A_row[col + 7];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+      if (is_significant(val4)) { values[nnz] = val4; col_indices[nnz++] = col + 4; }
+      if (is_significant(val5)) { values[nnz] = val5; col_indices[nnz++] = col + 5; }
+      if (is_significant(val6)) { values[nnz] = val6; col_indices[nnz++] = col + 6; }
+      if (is_significant(val7)) { values[nnz] = val7; col_indices[nnz++] = col + 7; }
+    }
+    for (; col + 3 < cols; col += 4) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+    }
+    for (; col < cols; col++) {
+      double val0 = A_row[col];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col;}
+    }
+    row_ptrs[row + 1] =  nnz;
+  }
+  *out_nnz = nnz;
+
+  for (row = 0; row < rows; row++) {
+    int start = row_ptrs[row];
+    int end = row_ptrs[row + 1];
+    const double* v_ptr = values + start;
+    const int*    c_ptr = col_indices + start;
+    int n = end - start;
+
+    double sum = 0;
+//    double sum1 = 0;
+    int i = 0;
+    for (; i + 7 < n; i += 8) {
+      sum += v_ptr[0] * x[c_ptr[0]];
+      sum += v_ptr[1] * x[c_ptr[1]];
+      sum += v_ptr[2] * x[c_ptr[2]];
+      sum += v_ptr[3] * x[c_ptr[3]];
+      sum += v_ptr[4] * x[c_ptr[4]];
+      sum += v_ptr[5] * x[c_ptr[5]];
+      sum += v_ptr[6] * x[c_ptr[6]];
+      sum += v_ptr[7] * x[c_ptr[7]];
+      v_ptr += 8; c_ptr += 8;
+    }
+    for (; i + 3 < n; i += 4) {
+      sum += v_ptr[0] * x[c_ptr[0]];
+      sum += v_ptr[1] * x[c_ptr[1]];
+      sum += v_ptr[2] * x[c_ptr[2]];
+      sum += v_ptr[3] * x[c_ptr[3]];
+      v_ptr += 4; c_ptr += 4;
+    }
+    for (; i < n; i++) {
+      sum += *v_ptr * x[*c_ptr];
+      v_ptr++; c_ptr++;
+    }
+    y[row] = sum;
   }
 }
 
@@ -279,7 +451,7 @@ typedef struct {
 
 
 int main(void) {
-    const int RUNS = 10000;
+    const int RUNS = 1000000;
     const int rows = 128;
     const int cols = 128;
     size_t mat_sz = (size_t) rows * cols;
@@ -314,7 +486,9 @@ int main(void) {
         {"Version 3 (4x Unroll + ptr walk)", sparse_multiply_v3}, 
         {"Version 4 (4x Unroll )", sparse_multiply_v4},
         {"Version 5 (4x Unroll + bitshift)", sparse_multiply_v5},
-        {"Version 6 (8x Unroll + bitshift)", sparse_multiply_v6}
+        {"Version 6 (8x Unroll + bitshift)", sparse_multiply_v6},
+        {"Version 7 (16x Unroll + bitshift)", sparse_multiply_v7},
+        {"Version 8 (8x Unroll (Both) + bitshift)", sparse_multiply_v8}
     };
     int num_versions = sizeof(versions) / sizeof(versions[0]);
 

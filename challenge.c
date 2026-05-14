@@ -18,6 +18,7 @@ void sparse__multiply(
     double* y
 );
 
+
 static inline double is_significant(double x) {
     union { double d; unsigned long u; } converter;
     converter.d = x;
@@ -33,7 +34,6 @@ void sparse_multiply(
     int* out_nnz, double* values, int* col_indices, int* row_ptrs,
     double* y
 ) {
-  const double EPSILON = 1e-7;
   int nnz = 0;
   row_ptrs[0] = 0;
   int row, col;
@@ -73,16 +73,42 @@ void sparse_multiply(
       if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col;}
     }
     row_ptrs[row + 1] =  nnz;
-    *out_nnz = nnz;
   }
+  *out_nnz = nnz;
 
-  double row_sum = 0;
   for (row = 0; row < rows; row++) {
-    row_sum = 0;
-    for (col = row_ptrs[row]; col < row_ptrs[row + 1]; col++) {
-      row_sum += values[col] * x[col_indices[col]];
+    int start = row_ptrs[row];
+    int end = row_ptrs[row + 1];
+    const double* v_ptr = values + start;
+    const int*    c_ptr = col_indices + start;
+    int n = end - start;
+
+    double sum = 0;
+//    double sum1 = 0;
+    int i = 0;
+    for (; i + 7 < n; i += 8) {
+      sum += v_ptr[0] * x[c_ptr[0]];
+      sum += v_ptr[1] * x[c_ptr[1]];
+      sum += v_ptr[2] * x[c_ptr[2]];
+      sum += v_ptr[3] * x[c_ptr[3]];
+      sum += v_ptr[4] * x[c_ptr[4]];
+      sum += v_ptr[5] * x[c_ptr[5]];
+      sum += v_ptr[6] * x[c_ptr[6]];
+      sum += v_ptr[7] * x[c_ptr[7]];
+      v_ptr += 8; c_ptr += 8;
     }
-    y[row] = row_sum;
+    for (; i + 3 < n; i += 4) {
+      sum += v_ptr[0] * x[c_ptr[0]];
+      sum += v_ptr[1] * x[c_ptr[1]];
+      sum += v_ptr[2] * x[c_ptr[2]];
+      sum += v_ptr[3] * x[c_ptr[3]];
+      v_ptr += 4; c_ptr += 4;
+    }
+    for (; i < n; i++) {
+      sum += *v_ptr * x[*c_ptr];
+      v_ptr++; c_ptr++;
+    }
+    y[row] = sum;
   }
 }
 
