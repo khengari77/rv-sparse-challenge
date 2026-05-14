@@ -26,27 +26,34 @@ void sparse_multiply(
     int* out_nnz, double* values, int* col_indices, int* row_ptrs,
     double* y
 ) {
-  *out_nnz = 0;
+  const double EPSILON = 1e-7;
+  int nnz = 0;
   row_ptrs[0] = 0;
   int row, col;
   for (row = 0; row < rows; row++) {
     for (col = 0; col < cols; col++) {
-      if (fabs(A[row * cols + col]) > 1e-7) {
-        values[*out_nnz] = A[row * cols + col];
-        col_indices[*out_nnz] = col;
-        *out_nnz = *out_nnz + 1;
+      double val = A[row * cols + col];
+      if (fabs(val) > EPSILON) {
+        values[nnz] = val;
+        col_indices[nnz++] = col;
       }
     }
-    row_ptrs[row + 1] = *out_nnz;
+    row_ptrs[row + 1] =  nnz;
+    *out_nnz = nnz;
   }
   
-  double row_sum = 0;
+  int start = 0;
   for (row = 0; row < rows; row++) {
-    row_sum = 0;
-    for (col = row_ptrs[row]; col < row_ptrs[row + 1]; col++) {
-      row_sum += values[col] * x[col_indices[col]];
+    int end = row_ptrs[row + 1];
+    const double *val_ptr = &values[start];
+    const int    *col_ptr = &col_indices[start];
+    const double *val_end = &values[end];
+    double row_sum = 0.0;
+    while (val_ptr < val_end) {
+      row_sum += *val_ptr++ * x[*col_ptr++];
     }
     y[row] = row_sum;
+    start = end;
   }
 }
 
