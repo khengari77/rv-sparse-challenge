@@ -79,6 +79,51 @@ void sparse_multiply_v2(
   }
 }
 
+void sparse_multiply_v3(
+    int rows, int cols, const double* A, const double* x,
+    int* out_nnz, double* values, int* col_indices, int* row_ptrs,
+    double* y
+) {
+  const double EPSILON = 1e-7;
+  int nnz = 0;
+  row_ptrs[0] = 0;
+  int row, col;
+  for (row = 0; row < rows; row++) {
+    col = 0;
+    const double* A_row = &A[row * cols];
+    for (; col + 3 < cols; col += 4) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      if (fabs(val0) > EPSILON) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (fabs(val1) > EPSILON) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (fabs(val2) > EPSILON) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (fabs(val3) > EPSILON) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+    }
+    for (; col < cols; col++) {
+      double val = A[row * cols + col];
+      if (fabs(val) > EPSILON) { values[nnz] = val; col_indices[nnz++] = col;}
+    }
+    row_ptrs[row + 1] =  nnz;
+    *out_nnz = nnz;
+  }
+  
+  int start = 0;
+  for (row = 0; row < rows; row++) {
+    int end = row_ptrs[row + 1];
+    const double *val_ptr = &values[start];
+    const int    *col_ptr = &col_indices[start];
+    const double *val_end = &values[end];
+    double row_sum = 0.0;
+    while (val_ptr < val_end) {
+      row_sum += *val_ptr++ * x[*col_ptr++];
+    }
+    y[row] = row_sum;
+    start = end;
+  }
+}
+
 typedef void (*spmv_func_t)(int, int, const double*, const double*, int*, double*, int*, int*, double*);
 
 typedef struct {
@@ -119,7 +164,8 @@ int main(void) {
 
     spmv_version_t versions[] = {
         {"Version 1 (Base)", sparse_multiply_v1},
-        {"Version 2 (Ptrs)", sparse_multiply_v2}
+        {"Version 2 (Ptrs)", sparse_multiply_v2},
+        {"Version 3 (Ptrs + Unrolling)", sparse_multiply_v3}
     };
     int num_versions = sizeof(versions) / sizeof(versions[0]);
 
@@ -131,8 +177,8 @@ int main(void) {
 
     printf("=== RISC-V Sparse Multiply Benchmark (%d Runs) ===\n", RUNS);
     printf("Matrix size: %dx%d\n\n", rows, cols);
-    printf("%-20s | %-12s | %-8s | %s\n", "Version", "Avg Cycles", "Speedup", "Status");
-    printf("------------------------------------------------------------------\n");
+    printf("%-40s | %-12s | %-8s | %s\n", "Version", "Avg Cycles", "Speedup", "Status");
+    printf("------------------------------------------------------------------------------\n");
 
     unsigned long long baseline_avg_cycles = 0;
 
@@ -171,15 +217,15 @@ int main(void) {
         double speedup = (double)baseline_avg_cycles / (double)(avg_cycles == 0 ? 1 : avg_cycles);
 
 #if defined(__riscv)
-        printf("%-20s | %-12llu | %-7.2fx | %s (err: %.1e)\n", 
+        printf("%-40s | %-12llu | %-7.2fx | %s (err: %.1e)\n", 
                versions[v].name, avg_cycles, speedup, all_runs_passed ? "PASS" : "FAIL", overall_max_err);
 #else
-        printf("%-20s | %-12s | %-7s | %s (err: %.1e)\n", 
+        printf("%-40s | %-12s | %-7s | %s (err: %.1e)\n", 
                versions[v].name, "N/A", "N/A", all_runs_passed ? "PASS" : "FAIL", overall_max_err);
 #endif
     }
     
-    printf("------------------------------------------------------------------\n");
+    printf("------------------------------------------------------------------------------\n");
 
     free(A); free(x); free(y_ref);
     free(values); free(col_indices); free(row_ptrs); free(y_test);

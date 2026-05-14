@@ -31,12 +31,21 @@ void sparse_multiply(
   row_ptrs[0] = 0;
   int row, col;
   for (row = 0; row < rows; row++) {
-    for (col = 0; col < cols; col++) {
+    col = 0;
+    const double* A_row = &A[row * cols];
+    for (; col + 3 < cols; col += 4) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      if (fabs(val0) > EPSILON) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (fabs(val1) > EPSILON) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (fabs(val2) > EPSILON) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (fabs(val3) > EPSILON) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+    }
+    for (; col < cols; col++) {
       double val = A[row * cols + col];
-      if (fabs(val) > EPSILON) {
-        values[nnz] = val;
-        col_indices[nnz++] = col;
-      }
+      if (fabs(val) > EPSILON) { values[nnz] = val; col_indices[nnz++] = col;}
     }
     row_ptrs[row + 1] =  nnz;
     *out_nnz = nnz;
