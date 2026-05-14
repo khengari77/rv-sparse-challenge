@@ -18,6 +18,13 @@ void sparse__multiply(
     double* y
 );
 
+static inline double is_significant(double x) {
+    union { double d; unsigned long u; } converter;
+    converter.d = x;
+    converter.u &= 0x7FFFFFFFFFFFFFFFULL;
+    return converter.u >= (1023ULL - 23) << 52;
+}
+
 // =========================================================
 // TODO: USER IMPLEMENTATION
 // =========================================================
@@ -33,36 +40,49 @@ void sparse_multiply(
   for (row = 0; row < rows; row++) {
     col = 0;
     const double* A_row = &A[row * cols];
+    for (; col + 7 < cols; col += 8) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      double val4 = A_row[col + 4];
+      double val5 = A_row[col + 5];
+      double val6 = A_row[col + 6];
+      double val7 = A_row[col + 7];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+      if (is_significant(val4)) { values[nnz] = val4; col_indices[nnz++] = col + 4; }
+      if (is_significant(val5)) { values[nnz] = val5; col_indices[nnz++] = col + 5; }
+      if (is_significant(val6)) { values[nnz] = val6; col_indices[nnz++] = col + 6; }
+      if (is_significant(val7)) { values[nnz] = val7; col_indices[nnz++] = col + 7; }
+    }
     for (; col + 3 < cols; col += 4) {
       double val0 = A_row[col];
       double val1 = A_row[col + 1];
       double val2 = A_row[col + 2];
       double val3 = A_row[col + 3];
-      if (fabs(val0) > EPSILON) { values[nnz] = val0; col_indices[nnz++] = col; }
-      if (fabs(val1) > EPSILON) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
-      if (fabs(val2) > EPSILON) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
-      if (fabs(val3) > EPSILON) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
     }
     for (; col < cols; col++) {
-      double val = A[row * cols + col];
-      if (fabs(val) > EPSILON) { values[nnz] = val; col_indices[nnz++] = col;}
+      double val0 = A_row[col];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col;}
     }
     row_ptrs[row + 1] =  nnz;
     *out_nnz = nnz;
   }
-  
-  int start = 0;
+
+  double row_sum = 0;
   for (row = 0; row < rows; row++) {
-    int end = row_ptrs[row + 1];
-    const double *val_ptr = &values[start];
-    const int    *col_ptr = &col_indices[start];
-    const double *val_end = &values[end];
-    double row_sum = 0.0;
-    while (val_ptr < val_end) {
-      row_sum += *val_ptr++ * x[*col_ptr++];
+    row_sum = 0;
+    for (col = row_ptrs[row]; col < row_ptrs[row + 1]; col++) {
+      row_sum += values[col] * x[col_indices[col]];
     }
     y[row] = row_sum;
-    start = end;
   }
 }
 
@@ -72,7 +92,7 @@ void sparse_multiply(
 int main(void) {
     srand(time(NULL));
     
-    const int num_iterations = 100;
+    const int num_iterations = 100000;
     int passed_count = 0;
 
     for (int iter = 0; iter < num_iterations; ++iter) {

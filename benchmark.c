@@ -3,6 +3,13 @@
 #include <math.h>
 #include <string.h>
 
+static inline int is_significant(double x) {
+    union { double d; unsigned long u; } conv;
+    conv.d = x;
+    conv.u &= 0x7FFFFFFFFFFFFFFFULL;
+    // 
+    return conv.u >= (1023ULL - 23) << 52;
+}
 
 static inline unsigned long long get_cycles() {
     unsigned long long cycles;
@@ -79,6 +86,7 @@ void sparse_multiply_v2(
   }
 }
 
+
 void sparse_multiply_v3(
     int rows, int cols, const double* A, const double* x,
     int* out_nnz, double* values, int* col_indices, int* row_ptrs,
@@ -124,6 +132,144 @@ void sparse_multiply_v3(
   }
 }
 
+void sparse_multiply_v4(
+    int rows, int cols, const double* A, const double* x,
+    int* out_nnz, double* values, int* col_indices, int* row_ptrs,
+    double* y
+) {
+  const double EPSILON = 1e-7;
+  int nnz = 0;
+  row_ptrs[0] = 0;
+  int row, col;
+  for (row = 0; row < rows; row++) {
+    col = 0;
+    const double* A_row = &A[row * cols];
+    for (; col + 3 < cols; col += 4) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      if (fabs(val0) > EPSILON) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (fabs(val1) > EPSILON) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (fabs(val2) > EPSILON) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (fabs(val3) > EPSILON) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+    }
+    for (; col < cols; col++) {
+      double val = A[row * cols + col];
+      if (fabs(val) > EPSILON) { values[nnz] = val; col_indices[nnz++] = col;}
+    }
+    row_ptrs[row + 1] =  nnz;
+    *out_nnz = nnz;
+  }
+
+  double row_sum = 0;
+  for (row = 0; row < rows; row++) {
+    row_sum = 0;
+    for (col = row_ptrs[row]; col < row_ptrs[row + 1]; col++) {
+      row_sum += values[col] * x[col_indices[col]];
+    }
+    y[row] = row_sum;
+  }
+}
+
+void sparse_multiply_v5(
+    int rows, int cols, const double* A, const double* x,
+    int* out_nnz, double* values, int* col_indices, int* row_ptrs,
+    double* y
+) {
+  const double EPSILON = 1e-7;
+  int nnz = 0;
+  row_ptrs[0] = 0;
+  int row, col;
+  for (row = 0; row < rows; row++) {
+    col = 0;
+    const double* A_row = &A[row * cols];
+    for (; col + 3 < cols; col += 4) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+    }
+    for (; col < cols; col++) {
+      double val = A_row[col];
+      if (is_significant(val)) { values[nnz] = val; col_indices[nnz++] = col;}
+    }
+    row_ptrs[row + 1] =  nnz;
+    *out_nnz = nnz;
+  }
+
+  double row_sum = 0;
+  for (row = 0; row < rows; row++) {
+    row_sum = 0;
+    for (col = row_ptrs[row]; col < row_ptrs[row + 1]; col++) {
+      row_sum += values[col] * x[col_indices[col]];
+    }
+    y[row] = row_sum;
+  }
+}
+
+void sparse_multiply_v6(
+    int rows, int cols, const double* A, const double* x,
+    int* out_nnz, double* values, int* col_indices, int* row_ptrs,
+    double* y
+) {
+  const double EPSILON = 1e-7;
+  int nnz = 0;
+  row_ptrs[0] = 0;
+  int row, col;
+  for (row = 0; row < rows; row++) {
+    col = 0;
+    const double* A_row = &A[row * cols];
+    for (; col + 7 < cols; col += 8) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      double val4 = A_row[col + 4];
+      double val5 = A_row[col + 5];
+      double val6 = A_row[col + 6];
+      double val7 = A_row[col + 7];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+      if (is_significant(val4)) { values[nnz] = val4; col_indices[nnz++] = col + 4; }
+      if (is_significant(val5)) { values[nnz] = val5; col_indices[nnz++] = col + 5; }
+      if (is_significant(val6)) { values[nnz] = val6; col_indices[nnz++] = col + 6; }
+      if (is_significant(val7)) { values[nnz] = val7; col_indices[nnz++] = col + 7; }
+    }
+    for (; col + 3 < cols; col += 4) {
+      double val0 = A_row[col];
+      double val1 = A_row[col + 1];
+      double val2 = A_row[col + 2];
+      double val3 = A_row[col + 3];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col; }
+      if (is_significant(val1)) { values[nnz] = val1; col_indices[nnz++] = col + 1; }
+      if (is_significant(val2)) { values[nnz] = val2; col_indices[nnz++] = col + 2; }
+      if (is_significant(val3)) { values[nnz] = val3; col_indices[nnz++] = col + 3; }
+    }
+    for (; col < cols; col++) {
+      double val0 = A_row[col];
+      if (is_significant(val0)) { values[nnz] = val0; col_indices[nnz++] = col;}
+    }
+    row_ptrs[row + 1] =  nnz;
+    *out_nnz = nnz;
+  }
+
+  double row_sum = 0;
+  for (row = 0; row < rows; row++) {
+    row_sum = 0;
+    for (col = row_ptrs[row]; col < row_ptrs[row + 1]; col++) {
+      row_sum += values[col] * x[col_indices[col]];
+    }
+    y[row] = row_sum;
+  }
+}
+
 typedef void (*spmv_func_t)(int, int, const double*, const double*, int*, double*, int*, int*, double*);
 
 typedef struct {
@@ -164,8 +310,11 @@ int main(void) {
 
     spmv_version_t versions[] = {
         {"Version 1 (Base)", sparse_multiply_v1},
-        {"Version 2 (Ptrs)", sparse_multiply_v2},
-        {"Version 3 (Ptrs + Unrolling)", sparse_multiply_v3}
+        {"Version 2 (Ptr walk)", sparse_multiply_v2},
+        {"Version 3 (4x Unroll + ptr walk)", sparse_multiply_v3}, 
+        {"Version 4 (4x Unroll )", sparse_multiply_v4},
+        {"Version 5 (4x Unroll + bitshift)", sparse_multiply_v5},
+        {"Version 6 (8x Unroll + bitshift)", sparse_multiply_v6}
     };
     int num_versions = sizeof(versions) / sizeof(versions[0]);
 
