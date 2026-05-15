@@ -19,11 +19,8 @@ void sparse__multiply(
 );
 
 
-static inline double is_significant(double x) {
-    union { double d; unsigned long u; } converter;
-    converter.d = x;
-    converter.u &= 0x7FFFFFFFFFFFFFFFULL;
-    return converter.u >= (1023ULL - 23) << 52;
+static inline int is_significant(double x) {
+    return (((*(const unsigned long*)&(x)) & 0x7FFFFFFFFFFFFFFFULL) >= ((1023ULL - 23) << 52)); 
 }
 
 // =========================================================

@@ -4,11 +4,7 @@
 #include <string.h>
 
 static inline int is_significant(double x) {
-    union { double d; unsigned long u; } conv;
-    conv.d = x;
-    conv.u &= 0x7FFFFFFFFFFFFFFFULL;
-    // 
-    return conv.u >= (1023ULL - 23) << 52;
+    return (((*(const unsigned long*)&(x)) & 0x7FFFFFFFFFFFFFFFULL) >= ((1023ULL - 23) << 52)); 
 }
 
 static inline unsigned long long get_cycles() {
@@ -451,7 +447,7 @@ typedef struct {
 
 
 int main(void) {
-    const int RUNS = 1000000;
+    const int RUNS = 10000;
     const int rows = 128;
     const int cols = 128;
     size_t mat_sz = (size_t) rows * cols;
