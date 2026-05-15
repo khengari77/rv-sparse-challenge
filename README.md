@@ -91,9 +91,10 @@ Version 8 (8x Unroll (Both) + bitshift)  | 167917       | 2.68   x | PASS (err: 
 ```
 
 ## Key Takeaways
-1. **Understand the Under-the-Hood Reality.** I thought pointer-walking would yield a huge speedup. It didn't. I assumed the compiler would unroll my loops. It didn't. Auditing the assembly taught me more than assuming ever could.
-2. **Avoid soft-FP at all costs.** On embedded/RISC-V targets without hardware FPUs, standard math functions will quietly destroy your performance. Bit-level floating-point manipulation is a superpower.
-3. **Data dependencies blind the compiler.** Compilers are incredibly smart, but they won't unroll loops with unpredictable internal state updates (like populating a sparse array). You have to step in and do it yourself.
+1. **Sometimes the compiler needs help.** The compiler couldn't safely auto-vectorize or unroll because of the data-dependent store pattern in the CSR scan. Manually unrolling exposed the parallelism.
+2. **Measure, don't guess.** Pointer walking (v2) was expected to be faster but barely moved the needle vs. indexed access. On the other hand, the compiler was expected to unroll the loop by itself, but it didn't. Always benchmark and audit the assembly.
+3. **Micro-optimizations do make a difference.** In high-level web or backend code, micro-optimizing is often considered bad practice. But down at the hardware level—especially in a soft-float embedded environment—replacing a single `fabs()` call with a bitwise mask yielded a staggering 1.91× speedup. Every instruction counts.
+4. **Never underestimate prior knowledge.** The breakthrough in Version 5 didn't come from a textbook on sparse matrices. It came from remembering a hack from a 1999 3D game engine (*Quake III*). Drawing connections between seemingly unrelated domains can unlock unorthodox but highly effective engineering solutions.
 
 ---
 
